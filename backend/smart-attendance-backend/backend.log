@@ -1,0 +1,1399 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::       (v3.5.9-SNAPSHOT)
+
+2026-03-11T21:08:06.823+05:30  INFO 12972 --- [           main] c.s.SmartAttendanceBackendApplication    : Starting SmartAttendanceBackendApplication v0.0.1-SNAPSHOT using Java 24 with PID 12972 (D:\smart-attendance-system\backend\smart-attendance-backend\target\smart-attendance-backend-0.0.1-SNAPSHOT.jar started by issac in D:\smart-attendance-system\backend\smart-attendance-backend\target)
+2026-03-11T21:08:06.826+05:30 DEBUG 12972 --- [           main] c.s.SmartAttendanceBackendApplication    : Running with Spring Boot v3.5.9-SNAPSHOT, Spring v6.2.15
+2026-03-11T21:08:06.827+05:30  INFO 12972 --- [           main] c.s.SmartAttendanceBackendApplication    : No active profile set, falling back to 1 default profile: "default"
+2026-03-11T21:08:08.295+05:30  INFO 12972 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-03-11T21:08:08.430+05:30  INFO 12972 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 109 ms. Found 5 JPA repository interfaces.
+2026-03-11T21:08:09.534+05:30  INFO 12972 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-03-11T21:08:09.549+05:30  INFO 12972 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-03-11T21:08:09.549+05:30  INFO 12972 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.50]
+2026-03-11T21:08:09.591+05:30  INFO 12972 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-03-11T21:08:09.592+05:30  INFO 12972 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2703 ms
+2026-03-11T21:08:09.869+05:30  INFO 12972 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-03-11T21:08:09.948+05:30  INFO 12972 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.39.Final
+2026-03-11T21:08:10.013+05:30  INFO 12972 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-03-11T21:08:10.627+05:30  INFO 12972 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-03-11T21:08:10.651+05:30  INFO 12972 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-03-11T21:08:10.913+05:30  INFO 12972 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@9c0d0bd
+2026-03-11T21:08:10.914+05:30  INFO 12972 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-03-11T21:08:10.973+05:30  INFO 12972 --- [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 18.1
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-03-11T21:08:12.225+05:30  INFO 12972 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-03-11T21:08:12.360+05:30  INFO 12972 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-03-11T21:08:12.748+05:30 DEBUG 12972 --- [           main] c.s.security.JwtAuthenticationFilter     : Filter 'jwtAuthenticationFilter' configured for use
+2026-03-11T21:08:12.866+05:30  WARN 12972 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+=== REGISTERED ENDPOINTS ===
+{GET [/api/dashboard/admin/overview]} -> com.smartattendance.controller.DashboardController#getAdminOverview()
+{GET [/api/subjects]} -> com.smartattendance.controller.SubjectController#getAllSubjects()
+{POST [/api/subjects]} -> com.smartattendance.controller.SubjectController#createSubject(Subject)
+{POST [/api/attendance]} -> com.smartattendance.controller.AttendanceController#markAttendance(MarkAttendanceRequest)
+{GET [/api/health]} -> com.smartattendance.controller.HomeController#health()
+{PUT [/api/notifications/{id}/read]} -> com.smartattendance.controller.NotificationController#markAsRead(Long)
+{DELETE [/api/notifications/{id}]} -> com.smartattendance.controller.NotificationController#deleteNotification(Long)
+{GET [/api/notifications]} -> com.smartattendance.controller.NotificationController#getUserNotifications()
+{POST [/api/marks]} -> com.smartattendance.controller.MarkController#addMark(AddMarkRequest)
+{DELETE [/api/marks/{id}]} -> com.smartattendance.controller.MarkController#deleteMark(Long)
+{POST [/api/auth/login]} -> com.smartattendance.controller.AuthController#login(LoginRequest)
+{GET [/api/subjects/faculty/{facultyId}]} -> com.smartattendance.controller.SubjectController#getSubjectsByFaculty(Long)
+{GET [/api/dashboard/student/overview]} -> com.smartattendance.controller.DashboardController#getStudentOverview()
+{GET [/api/attendance/subject/{subjectId}]} -> com.smartattendance.controller.AttendanceController#getAttendanceBySubject(Long, LocalDate, LocalDate)
+{GET [/api/marks/subject/{subjectId}]} -> com.smartattendance.controller.MarkController#getMarksBySubject(Long)
+{GET [/api/dashboard/faculty/overview]} -> com.smartattendance.controller.DashboardController#getFacultyOverview()
+{GET [/api/attendance/student/{studentId}/summary]} -> com.smartattendance.controller.AttendanceController#getAttendanceSummary(Long)
+{GET [/api/test]} -> com.smartattendance.controller.HomeController#test()
+{GET [/api/attendance/predictive/{studentId}/{subjectId}]} -> com.smartattendance.controller.AttendanceController#getPredictiveAttendance(Long, Long)
+{PUT [/api/subjects/{id}]} -> com.smartattendance.controller.SubjectController#updateSubject(Long, Subject)
+{GET [/api/subjects/{id}]} -> com.smartattendance.controller.SubjectController#getSubjectById(Long)
+{ [/error], produces [text/html]} -> org.springframework.boot.autoconfigure.web.servlet.error.BasicErrorController#errorHtml(HttpServletRequest, HttpServletResponse)
+{ [/error]} -> org.springframework.boot.autoconfigure.web.servlet.error.BasicErrorController#error(HttpServletRequest)
+{GET [/api/]} -> com.smartattendance.controller.HomeController#home()
+{GET [/api/auth/test]} -> com.smartattendance.controller.AuthController#test()
+{POST [/api/auth/register]} -> com.smartattendance.controller.AuthController#register(RegisterRequest)
+{GET [/api/protected]} -> com.smartattendance.controller.HomeController#protectedEndpoint()
+{GET [/api/marks/summary/{studentId}]} -> com.smartattendance.controller.MarkController#getMarkSummary(Long)
+{GET [/api/attendance/student/{studentId}]} -> com.smartattendance.controller.AttendanceController#getAttendanceByStudent(Long, Long)
+{DELETE [/api/subjects/{id}]} -> com.smartattendance.controller.SubjectController#deleteSubject(Long)
+{GET [/api/marks/student/{studentId}]} -> com.smartattendance.controller.MarkController#getMarksByStudent(Long)
+{PUT [/api/marks/{id}]} -> com.smartattendance.controller.MarkController#updateMark(Long, AddMarkRequest)
+===========================
+2026-03-11T21:08:13.112+05:30  INFO 12972 --- [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-03-11T21:08:13.778+05:30  INFO 12972 --- [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
+2026-03-11T21:08:14.276+05:30 DEBUG 12972 --- [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with filters: DisableEncodeUrlFilter, WebAsyncManagerIntegrationFilter, SecurityContextHolderFilter, HeaderWriterFilter, CorsFilter, LogoutFilter, JwtAuthenticationFilter, RequestCacheAwareFilter, SecurityContextHolderAwareRequestFilter, AnonymousAuthenticationFilter, SessionManagementFilter, ExceptionTranslationFilter, AuthorizationFilter
+2026-03-11T21:08:14.699+05:30  INFO 12972 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-03-11T21:08:14.714+05:30  INFO 12972 --- [           main] c.s.SmartAttendanceBackendApplication    : Started SmartAttendanceBackendApplication in 8.619 seconds (process running for 9.376)
+Hibernate: 
+    select
+        count(*) 
+    from
+        users u1_0
+2026-03-11T21:09:48.270+05:30  INFO 12972 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-03-11T21:09:48.271+05:30  INFO 12972 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-03-11T21:09:48.272+05:30  INFO 12972 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-03-11T21:09:48.297+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.security.web.FilterChainProxy        : Securing GET /api/auth/test
+2026-03-11T21:09:48.310+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:09:48.314+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.security.web.FilterChainProxy        : Secured GET /api/auth/test
+2026-03-11T21:10:19.995+05:30 DEBUG 12972 --- [nio-8080-exec-3] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+2026-03-11T21:10:19.996+05:30 DEBUG 12972 --- [nio-8080-exec-3] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:10:19.996+05:30 DEBUG 12972 --- [nio-8080-exec-3] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:10:20.215+05:30 DEBUG 12972 --- [nio-8080-exec-3] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:11:02.020+05:30 DEBUG 12972 --- [nio-8080-exec-4] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+2026-03-11T21:11:02.021+05:30 DEBUG 12972 --- [nio-8080-exec-4] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:11:02.021+05:30 DEBUG 12972 --- [nio-8080-exec-4] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:11:02.084+05:30 DEBUG 12972 --- [nio-8080-exec-4] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:16:33.095+05:30 DEBUG 12972 --- [nio-8080-exec-6] o.s.security.web.FilterChainProxy        : Securing GET /api/health
+2026-03-11T21:16:33.095+05:30 DEBUG 12972 --- [nio-8080-exec-6] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:16:33.095+05:30 DEBUG 12972 --- [nio-8080-exec-6] o.s.security.web.FilterChainProxy        : Secured GET /api/health
+2026-03-11T21:16:41.927+05:30 DEBUG 12972 --- [nio-8080-exec-7] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+2026-03-11T21:16:41.927+05:30 DEBUG 12972 --- [nio-8080-exec-7] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:16:41.927+05:30 DEBUG 12972 --- [nio-8080-exec-7] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:16:42.035+05:30 DEBUG 12972 --- [nio-8080-exec-7] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:16:55.937+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+2026-03-11T21:16:55.937+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:16:55.937+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:16:56.045+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:18:55.857+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.security.web.FilterChainProxy        : Securing GET /api/health
+2026-03-11T21:18:55.857+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:18:55.857+05:30 DEBUG 12972 --- [nio-8080-exec-1] o.s.security.web.FilterChainProxy        : Secured GET /api/health
+2026-03-11T21:19:18.731+05:30 DEBUG 12972 --- [nio-8080-exec-2] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+2026-03-11T21:19:18.735+05:30 DEBUG 12972 --- [nio-8080-exec-2] o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+2026-03-11T21:19:18.735+05:30 DEBUG 12972 --- [nio-8080-exec-2] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:19:18.835+05:30 DEBUG 12972 --- [nio-8080-exec-2] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.407+05:30 DEBUG 12972 --- [nio-8080-exec-4] o.s.security.web.FilterChainProxy        : Securing OPTIONS /api/auth/login
+2026-03-11T21:29:26.430+05:30 DEBUG 12972 --- [nio-8080-exec-5] o.s.security.web.FilterChainProxy        : Securing POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.540+05:30 DEBUG 12972 --- [nio-8080-exec-5] o.s.security.web.FilterChainProxy        : Secured POST /api/auth/login
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.627+05:30 DEBUG 12972 --- [nio-8080-exec-5] o.s.s.a.dao.DaoAuthenticationProvider    : Authenticated user
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.675+05:30 DEBUG 12972 --- [nio-8080-exec-6] o.s.security.web.FilterChainProxy        : Securing OPTIONS /api/dashboard/student/overview
+2026-03-11T21:29:26.675+05:30 DEBUG 12972 --- [nio-8080-exec-7] o.s.security.web.FilterChainProxy        : Securing OPTIONS /api/dashboard/student/overview
+2026-03-11T21:29:26.679+05:30 DEBUG 12972 --- [nio-8080-exec-8] o.s.security.web.FilterChainProxy        : Securing GET /api/dashboard/student/overview
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.688+05:30 DEBUG 12972 --- [nio-8080-exec-8] o.s.security.web.FilterChainProxy        : Secured GET /api/dashboard/student/overview
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+Hibernate: 
+    select
+        s1_0.id,
+        s1_0.code,
+        s1_0.created_at,
+        s1_0.credits,
+        s1_0.department,
+        s1_0.description,
+        s1_0.faculty_id,
+        s1_0.name,
+        s1_0.semester,
+        s1_0.total_classes,
+        s1_0.updated_at,
+        s1_0.year 
+    from
+        subjects s1_0 
+    where
+        s1_0.department=? 
+        and s1_0.year=? 
+        and s1_0.semester=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        s1_0.id,
+        s1_0.code,
+        s1_0.created_at,
+        s1_0.credits,
+        s1_0.department,
+        s1_0.description,
+        s1_0.faculty_id,
+        s1_0.name,
+        s1_0.semester,
+        s1_0.total_classes,
+        s1_0.updated_at,
+        s1_0.year 
+    from
+        subjects s1_0 
+    where
+        s1_0.department=? 
+        and s1_0.year=? 
+        and s1_0.semester=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+2026-03-11T21:29:26.857+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.security.web.FilterChainProxy        : Securing GET /api/dashboard/student/overview
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+2026-03-11T21:29:26.870+05:30 DEBUG 12972 --- [nio-8080-exec-9] o.s.security.web.FilterChainProxy        : Secured GET /api/dashboard/student/overview
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+Hibernate: 
+    select
+        s1_0.id,
+        s1_0.code,
+        s1_0.created_at,
+        s1_0.credits,
+        s1_0.department,
+        s1_0.description,
+        s1_0.faculty_id,
+        s1_0.name,
+        s1_0.semester,
+        s1_0.total_classes,
+        s1_0.updated_at,
+        s1_0.year 
+    from
+        subjects s1_0 
+    where
+        s1_0.department=? 
+        and s1_0.year=? 
+        and s1_0.semester=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.department,
+        u1_0.designation,
+        u1_0.email,
+        u1_0.employee_id,
+        u1_0.enabled,
+        u1_0.name,
+        u1_0.password,
+        u1_0.profile_image,
+        u1_0.role,
+        u1_0.roll_number,
+        u1_0.section,
+        u1_0.semester,
+        u1_0.updated_at,
+        u1_0.year 
+    from
+        users u1_0 
+    where
+        u1_0.id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=?
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='PRESENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='ABSENT'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='LATE'
+Hibernate: 
+    select
+        count(a1_0.id) 
+    from
+        attendance a1_0 
+    where
+        a1_0.student_id=? 
+        and a1_0.subject_id=? 
+        and a1_0.status='EXCUSED'
+Hibernate: 
+    select
+        s1_0.id,
+        s1_0.code,
+        s1_0.created_at,
+        s1_0.credits,
+        s1_0.department,
+        s1_0.description,
+        s1_0.faculty_id,
+        s1_0.name,
+        s1_0.semester,
+        s1_0.total_classes,
+        s1_0.updated_at,
+        s1_0.year 
+    from
+        subjects s1_0 
+    where
+        s1_0.department=? 
+        and s1_0.year=? 
+        and s1_0.semester=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
+Hibernate: 
+    select
+        im1_0.id,
+        im1_0.comments,
+        im1_0.exam_type,
+        im1_0.graded_at,
+        im1_0.graded_by,
+        im1_0.marks_obtained,
+        im1_0.student_id,
+        im1_0.subject_id,
+        im1_0.total_marks 
+    from
+        internal_marks im1_0 
+    where
+        im1_0.student_id=? 
+        and im1_0.subject_id=?
