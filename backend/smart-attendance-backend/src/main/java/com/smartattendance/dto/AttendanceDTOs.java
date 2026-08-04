@@ -2,6 +2,8 @@ package com.smartattendance.dto;
 
 import com.smartattendance.entity.Attendance;
 import lombok.Data;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,23 +13,34 @@ public class AttendanceDTOs {
 
     @Data
     public static class MarkAttendanceRequest {
+        @NotNull
         private Long studentId;
+        @NotNull
         private Long subjectId;
+        @NotNull @PastOrPresent
         private LocalDate date;
+        @NotNull
         private Attendance.Status status;
+        @Size(max = 255)
         private String remarks;
     }
 
     @Data
     public static class BulkAttendanceRequest {
+        @NotNull
         private Long subjectId;
+        @NotNull @PastOrPresent
         private LocalDate date;
+        @NotEmpty @Size(max = 500) @Valid
         private List<StudentAttendance> attendances;
 
         @Data
         public static class StudentAttendance {
+            @NotNull
             private Long studentId;
+            @NotNull
             private Attendance.Status status;
+            @Size(max = 255)
             private String remarks;
         }
     }

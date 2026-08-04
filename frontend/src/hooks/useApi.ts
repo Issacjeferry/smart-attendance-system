@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import type { AxiosError } from 'axios';
 
 interface UseApiState<T> {
   data: T | null;
@@ -7,7 +8,7 @@ interface UseApiState<T> {
 }
 
 interface UseApiReturn<T> extends UseApiState<T> {
-  execute: (...args: any[]) => Promise<T | null>;
+  execute: (...args: unknown[]) => Promise<T | null>;
   setData: React.Dispatch<React.SetStateAction<T | null>>;
   clearError: () => void;
 }
@@ -20,7 +21,7 @@ interface UseApiReturn<T> extends UseApiState<T> {
  *   useEffect(() => { execute(); }, []);
  */
 function useApi<T>(
-  apiFunction: (...args: any[]) => Promise<{ data: T }>,
+  apiFunction: (...args: unknown[]) => Promise<{ data: T }>,
   initialData: T | null = null
 ): UseApiReturn<T> {
   const [data, setData] = useState<T | null>(initialData);
@@ -28,7 +29,7 @@ function useApi<T>(
   const [error, setError] = useState('');
 
   const execute = useCallback(
-    async (...args: any[]): Promise<T | null> => {
+    async (...args: unknown[]): Promise<T | null> => {
       try {
         setIsLoading(true);
         setError('');
@@ -36,8 +37,9 @@ function useApi<T>(
         setData(response.data);
         return response.data;
       } catch (err: unknown) {
+        const axiosError = err as AxiosError<{ message?: string }>;
         const message =
-          (err as any)?.response?.data?.message ||
+          axiosError.response?.data?.message ||
           (err instanceof Error ? err.message : 'An unexpected error occurred');
         setError(message);
         return null;

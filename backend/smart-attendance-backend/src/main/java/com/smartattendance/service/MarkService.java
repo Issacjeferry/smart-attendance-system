@@ -2,6 +2,7 @@ package com.smartattendance.service;
 
 import com.smartattendance.dto.MarkDTOs;
 import com.smartattendance.entity.InternalMark;
+import com.smartattendance.entity.Notification;
 import com.smartattendance.entity.Subject;
 import com.smartattendance.entity.User;
 import com.smartattendance.repository.InternalMarkRepository;
@@ -10,12 +11,11 @@ import com.smartattendance.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,23 +23,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class MarkService {
 
     private final InternalMarkRepository internalMarkRepository;
-    private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final AccessControlService accessControlService;
+    private final AuditService auditService;
 
     public MarkDTOs.MarkResponse addMark(MarkDTOs.AddMarkRequest request) {
         User student = userRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new RuntimeException("Student not found"));
         Subject subject = subjectRepository.findById(request.getSubjectId())
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
-        User faculty = userRepository.findById(getCurrentUserId())
-                .orElseThrow(() -> new RuntimeException("Faculty not found"));
+        accessControlService.requireSubjectOwnerOrAdmin(subject);
+        validateMarks(request);
+        User faculty = getCurrentUser();
 
-        // Check if mark already exists
-        if (internalMarkRepository.findByStudentAndSubjectAndExamType(student, subject, request.getExamType()).isPresent()) {
-            throw new RuntimeException("Mark already exists for this exam type. Use update instead.");
-        }
-
-        InternalMark mark = new InternalMark();
+        InternalMark mark = internalMarkRepository
+                .findByStudentAndSubjectAndExamType(student, subject, request.getExamType())
+                .orElseGet(InternalMark::new);
         mark.setStudent(student);
         mark.setSubject(subject);
         mark.setExamType(request.getExamType());
@@ -48,52 +49,67 @@ public class MarkService {
         mark.setComments(request.getComments());
         mark.setGradedBy(faculty);
 
-        return toResponse(internalMarkRepository.save(mark));
+        InternalMark saved = internalMarkRepository.save(mark);
+        auditService.record("UPSERT", "MARK", saved.getId(), "student=" + student.getId() + ", subject=" + subject.getId() + ", exam=" + request.getExamType());
+        notifyStudentOfPublishedMarks(student, subject, request);
+        return toResponse(saved);
     }
 
+    @Transactional(readOnly = true)
     public List<MarkDTOs.MarkResponse> getMarksByStudent(Long studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
+        accessControlService.requireSelfOrStaff(studentId);
         return internalMarkRepository.findByStudent(student)
-                .stream().map(this::toResponse).collect(Collectors.toList());
+                .stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<MarkDTOs.MarkResponse> getMarksBySubject(Long subjectId) {
         Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
+        accessControlService.requireSubjectOwnerOrAdmin(subject);
         return internalMarkRepository.findBySubject(subject)
-                .stream().map(this::toResponse).collect(Collectors.toList());
+                .stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<MarkDTOs.MarkSummary> getMarkSummary(Long studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
+        accessControlService.requireSelfOrStaff(studentId);
 
         List<Subject> subjects = subjectRepository.findByDepartmentAndYearAndSemester(
-                student.getDepartment(), student.getYear(), student.getSemester());
+                student.getDepartment(),
+                student.getYear(),
+                student.getSemester()
+        );
 
         List<MarkDTOs.MarkSummary> summaries = new ArrayList<>();
-
         for (Subject subject : subjects) {
             List<InternalMark> marks = internalMarkRepository.findByStudentAndSubject(student, subject);
 
-            Double internal1   = null;
-            Double internal2   = null;
-            Double assignment  = null;
-            Double quiz        = null;
-            Double average     = null;
+            Double internal1 = null;
+            Double internal2 = null;
+            Double assignment = null;
+            Double quiz = null;
+            Double average = null;
 
             for (InternalMark mark : marks) {
                 switch (mark.getExamType()) {
-                    case INTERNAL1  -> internal1  = mark.getMarksObtained();
-                    case INTERNAL2  -> internal2  = mark.getMarksObtained();
+                    case INTERNAL1 -> internal1 = mark.getMarksObtained();
+                    case INTERNAL2 -> internal2 = mark.getMarksObtained();
                     case ASSIGNMENT -> assignment = mark.getMarksObtained();
-                    case QUIZ       -> quiz       = mark.getMarksObtained();
-                    default -> { /* PROJECT — handled separately if needed */ }
+                    case QUIZ -> quiz = mark.getMarksObtained();
+                    default -> {
+                    }
                 }
             }
 
-            // Average of the two internal exams (both out of 50)
             if (internal1 != null && internal2 != null) {
                 average = (internal1 + internal2) / 2.0;
             } else if (internal1 != null) {
@@ -110,15 +126,12 @@ public class MarkService {
             summary.setInternal2(internal2);
             summary.setAssignment(assignment);
             summary.setQuiz(quiz);
-            summary.setAverage(average != null ? Math.round(average * 10.0) / 10.0 : null);
-
-            if (average != null) {
-                // Internal exams are out of 50 — pass if >= 25 (50%)
-                summary.setStatus(average >= 25.0 ? "Pass" : "Fail");
-            } else {
+            summary.setAverage(average == null ? null : Math.round(average * 10.0) / 10.0);
+            if (average == null) {
                 summary.setStatus("Pending");
+            } else {
+                summary.setStatus(average >= 25.0 ? "Pass" : "Fail");
             }
-
             summaries.add(summary);
         }
 
@@ -128,54 +141,83 @@ public class MarkService {
     public MarkDTOs.MarkResponse updateMark(Long id, MarkDTOs.AddMarkRequest request) {
         InternalMark mark = internalMarkRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Mark not found"));
-
+        accessControlService.requireSubjectOwnerOrAdmin(mark.getSubject());
+        validateMarks(request);
         mark.setMarksObtained(request.getMarksObtained());
         mark.setTotalMarks(request.getTotalMarks());
         mark.setComments(request.getComments());
-
-        return toResponse(internalMarkRepository.save(mark));
+        mark.setGradedBy(getCurrentUser());
+        InternalMark saved = internalMarkRepository.save(mark);
+        auditService.record("UPDATE", "MARK", saved.getId(), "marks updated");
+        return toResponse(saved);
     }
 
     public void deleteMark(Long id) {
-        if (!internalMarkRepository.existsById(id)) {
-            throw new RuntimeException("Mark not found");
-        }
+        InternalMark mark = internalMarkRepository.findById(id).orElseThrow(() -> new RuntimeException("Mark not found"));
+        accessControlService.requireSubjectOwnerOrAdmin(mark.getSubject());
         internalMarkRepository.deleteById(id);
+        auditService.record("DELETE", "MARK", id, "mark deleted");
     }
 
-    // ─── Helper: Convert entity to DTO ────────────────────────────────────────
-    public MarkDTOs.MarkResponse toResponse(InternalMark m) {
-        MarkDTOs.MarkResponse dto = new MarkDTOs.MarkResponse();
-        dto.setId(m.getId());
-        dto.setExamType(m.getExamType());
-        dto.setMarksObtained(m.getMarksObtained());
-        dto.setTotalMarks(m.getTotalMarks());
-        dto.setPercentage(m.getTotalMarks() > 0
-                ? Math.round((m.getMarksObtained() / m.getTotalMarks()) * 1000.0) / 10.0
+    public MarkDTOs.MarkResponse toResponse(InternalMark mark) {
+        MarkDTOs.MarkResponse response = new MarkDTOs.MarkResponse();
+        response.setId(mark.getId());
+        response.setExamType(mark.getExamType());
+        response.setMarksObtained(mark.getMarksObtained());
+        response.setTotalMarks(mark.getTotalMarks());
+        response.setPercentage(mark.getTotalMarks() > 0
+                ? Math.round((mark.getMarksObtained() / mark.getTotalMarks()) * 1000.0) / 10.0
                 : 0.0);
-        dto.setComments(m.getComments());
-        dto.setGradedAt(m.getGradedAt());
+        response.setComments(mark.getComments());
+        response.setGradedAt(mark.getGradedAt());
 
-        if (m.getStudent() != null) {
-            dto.setStudentId(m.getStudent().getId());
-            dto.setStudentName(m.getStudent().getName());
-            dto.setRollNumber(m.getStudent().getRollNumber());
+        if (mark.getStudent() != null) {
+            response.setStudentId(mark.getStudent().getId());
+            response.setStudentName(mark.getStudent().getName());
+            response.setRollNumber(mark.getStudent().getRollNumber());
         }
-        if (m.getSubject() != null) {
-            dto.setSubjectId(m.getSubject().getId());
-            dto.setSubjectName(m.getSubject().getName());
-            dto.setSubjectCode(m.getSubject().getCode());
+        if (mark.getSubject() != null) {
+            response.setSubjectId(mark.getSubject().getId());
+            response.setSubjectName(mark.getSubject().getName());
+            response.setSubjectCode(mark.getSubject().getCode());
         }
-        if (m.getGradedBy() != null) {
-            dto.setGradedById(m.getGradedBy().getId());
-            dto.setGradedByName(m.getGradedBy().getName());
+        if (mark.getGradedBy() != null) {
+            response.setGradedById(mark.getGradedBy().getId());
+            response.setGradedByName(mark.getGradedBy().getName());
         }
-        return dto;
+
+        return response;
     }
 
-    private Long getCurrentUserId() {
+    private void notifyStudentOfPublishedMarks(User student, Subject subject, MarkDTOs.AddMarkRequest request) {
+        try {
+            double percentage = request.getTotalMarks() > 0
+                    ? (request.getMarksObtained() / request.getTotalMarks()) * 100
+                    : 0.0;
+            String examLabel = request.getExamType().name().replace("_", " ");
+            notificationService.createNotification(
+                    student.getId(),
+                    "Marks Published: " + subject.getCode(),
+                    examLabel + " marks for " + subject.getName() + " have been uploaded. You scored "
+                            + request.getMarksObtained() + "/" + request.getTotalMarks() + " ("
+                            + String.format("%.1f", percentage) + "%).",
+                    Notification.Type.SUCCESS,
+                    "/student/marks"
+            );
+        } catch (Exception exception) {
+            System.err.println("[WARN] Mark notification failed: " + exception.getMessage());
+        }
+    }
+
+    private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
-        return user.getId();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private void validateMarks(MarkDTOs.AddMarkRequest request) {
+        if (request.getMarksObtained() > request.getTotalMarks()) {
+            throw new IllegalArgumentException("Marks obtained cannot exceed total marks");
+        }
     }
 }

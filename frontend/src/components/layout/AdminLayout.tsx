@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react';
-import { 
-  LayoutDashboard, 
-  Users, 
-  UserCog,
+import {
+  LayoutDashboard,
+  Users,
   FileText,
+  HeartHandshake,
+  CalendarCheck,
+  GraduationCap,
   LogOut,
-  Bell,
   Menu,
   X
 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import NotificationBell from '../common/NotificationBell';
+import Avatar from '../common/Avatar';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -26,6 +29,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Users', href: '/admin/users', icon: Users },
     { name: 'Subjects', href: '/admin/subjects', icon: FileText },
+    { name: 'Success Center', href: '/admin/interventions', icon: HeartHandshake },
+    { name: 'Attendance Control', href: '/admin/attendance', icon: CalendarCheck },
+    { name: 'Academic Operations', href: '/admin/academic-operations', icon: GraduationCap },
   ];
 
   const handleLogout = () => {
@@ -51,26 +57,22 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-4">
-              <button className="p-2 text-gray-500 hover:text-gray-700 relative">
-                <Bell size={20} />
-                <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
-              </button>
-              
-              <div className="flex items-center space-x-3 border-l pl-4 border-gray-200">
-                <div className="h-8 w-8 bg-purple-100 rounded-full flex items-center justify-center">
-                  <UserCog size={18} className="text-purple-600" />
-                </div>
+            <div className="hidden md:flex items-center gap-2">
+              {/* Live Notification Bell */}
+              <NotificationBell />
+
+              <div className="flex items-center gap-3 border-l pl-4 border-gray-200">
+                {user?.name && <Avatar name={user.name} size="sm" />}
                 <div className="hidden md:block">
                   <p className="text-sm font-medium text-gray-700">{user?.name}</p>
                   <p className="text-xs text-gray-500">Administrator</p>
                 </div>
                 <button
-                  onClick={handleLogout}
-                  className="ml-2 p-2 text-gray-500 hover:text-red-600"
+                  onClick={logout}
+                  className="ml-1 p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                   title="Logout"
                 >
-                  <LogOut size={18} />
+                  <LogOut size={17} />
                 </button>
               </div>
             </div>

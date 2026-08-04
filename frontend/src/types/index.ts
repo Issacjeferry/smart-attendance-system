@@ -164,3 +164,29 @@ export namespace DashboardDTOs {
     averageMark: number;
   }
 }
+
+export interface StudentRisk {
+  studentId: number;
+  name: string;
+  rollNumber?: string;
+  department?: string;
+  year?: number;
+  semester?: number;
+  riskScore: number;
+  riskLevel: 'CRITICAL' | 'HIGH' | 'WATCH' | 'ON_TRACK';
+  attendancePercentage: number;
+  marksPercentage: number;
+  attendanceRecords: number;
+  assessments: number;
+  riskFactors: string[];
+  recommendedActions: string[];
+}
+
+export interface InterventionCommandCenter {
+  studentsAnalysed: number;
+  criticalCount: number;
+  highRiskCount: number;
+  watchCount: number;
+  onTrackCount: number;
+  students: StudentRisk[];
+}

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -19,7 +20,7 @@ public class MarkController {
 
     @PostMapping
     @PreAuthorize("hasRole('FACULTY')")
-    public ResponseEntity<MarkDTOs.MarkResponse> addMark(@RequestBody MarkDTOs.AddMarkRequest request) {
+    public ResponseEntity<MarkDTOs.MarkResponse> addMark(@Valid @RequestBody MarkDTOs.AddMarkRequest request) {
         return ResponseEntity.ok(markService.addMark(request));
     }
 
@@ -45,7 +46,7 @@ public class MarkController {
     @PreAuthorize("hasRole('FACULTY')")
     public ResponseEntity<MarkDTOs.MarkResponse> updateMark(
             @PathVariable Long id,
-            @RequestBody MarkDTOs.AddMarkRequest request) {
+            @Valid @RequestBody MarkDTOs.AddMarkRequest request) {
         return ResponseEntity.ok(markService.updateMark(id, request));
     }
 

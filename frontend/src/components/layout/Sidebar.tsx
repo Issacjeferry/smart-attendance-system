@@ -11,6 +11,7 @@ import {
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
+import Avatar from '../common/Avatar';
 
 const Sidebar = () => {
   const { user, logout } = useAuth();
@@ -40,20 +41,18 @@ const Sidebar = () => {
     }
   };
 
-  const getDepartment = () => {
-    return user?.department || 'Administration';
-  };
+  const getDepartment = () => user?.department || 'Administration';
 
   return (
     <div className="hidden md:flex md:flex-shrink-0">
       <div className="flex flex-col w-64 border-r border-gray-200 bg-white">
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-gray-200">
-          <div className="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
+          <div className="h-8 w-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center shadow-sm">
             <span className="text-white font-bold text-lg">S</span>
           </div>
           <span className="ml-3 text-lg font-semibold text-gray-900">
-            Smart Attendance
+            Smart<span className="text-primary-600">Attend</span>
           </span>
         </div>
         
@@ -84,12 +83,10 @@ const Sidebar = () => {
           {/* User Profile & Logout */}
           <div className="px-4 mt-6 pt-6 border-t border-gray-200">
             <div className="flex items-center px-3 py-2">
-              <div className="h-8 w-8 bg-primary-100 rounded-full flex items-center justify-center">
-                <UserCheck size={16} className="text-primary-600" />
-              </div>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-gray-700">{user?.name}</p>
-                <p className="text-xs text-gray-500">
+              {user?.name && <Avatar name={user.name} size="sm" className="flex-shrink-0" />}
+              <div className="ml-3 min-w-0">
+                <p className="text-sm font-medium text-gray-700 truncate">{user?.name}</p>
+                <p className="text-xs text-gray-500 truncate">
                   {getRoleTitle()} • {getDepartment()}
                 </p>
               </div>

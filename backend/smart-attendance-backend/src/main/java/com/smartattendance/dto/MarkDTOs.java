@@ -2,6 +2,7 @@ package com.smartattendance.dto;
 
 import com.smartattendance.entity.InternalMark;
 import lombok.Data;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDateTime;
 
@@ -9,11 +10,17 @@ public class MarkDTOs {
 
     @Data
     public static class AddMarkRequest {
+        @NotNull
         private Long studentId;
+        @NotNull
         private Long subjectId;
+        @NotNull
         private InternalMark.ExamType examType;
+        @NotNull @DecimalMin("0.0")
         private Double marksObtained;
+        @NotNull @DecimalMin(value = "0.01")
         private Double totalMarks;
+        @Size(max = 255)
         private String comments;
     }
 

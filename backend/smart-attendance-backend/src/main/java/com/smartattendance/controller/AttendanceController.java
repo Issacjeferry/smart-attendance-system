@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -21,7 +22,7 @@ public class AttendanceController {
     @PostMapping
     @PreAuthorize("hasRole('FACULTY')")
     public ResponseEntity<AttendanceDTOs.AttendanceResponse> markAttendance(
-            @RequestBody AttendanceDTOs.MarkAttendanceRequest request) {
+            @Valid @RequestBody AttendanceDTOs.MarkAttendanceRequest request) {
         return ResponseEntity.ok(attendanceService.markAttendance(request));
     }
 
@@ -60,7 +61,7 @@ public class AttendanceController {
     @PostMapping("/bulk")
     @PreAuthorize("hasRole('FACULTY')")
     public ResponseEntity<List<AttendanceDTOs.AttendanceResponse>> markBulkAttendance(
-            @RequestBody AttendanceDTOs.BulkAttendanceRequest request) {
+            @Valid @RequestBody AttendanceDTOs.BulkAttendanceRequest request) {
         return ResponseEntity.ok(attendanceService.markBulkAttendance(request));
     }
 }

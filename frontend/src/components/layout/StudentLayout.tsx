@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { Bell, User, Home, BookOpen, BarChart3, LogOut, Menu, X, GraduationCap } from 'lucide-react';
+import { User, Home, BookOpen, BarChart3, LogOut, Menu, X, GraduationCap, Target } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { dashboardService } from '../../services/dashboardService';
+import NotificationBell from '../common/NotificationBell';
+import Avatar from '../common/Avatar';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -19,6 +21,7 @@ const StudentLayout = ({ children }: StudentLayoutProps) => {
     { name: 'Dashboard', href: '/student/dashboard', icon: Home },
     { name: 'Attendance', href: '/student/attendance', icon: BookOpen },
     { name: 'Marks', href: '/student/marks', icon: BarChart3 },
+    { name: 'Recovery Plan', href: '/student/recovery-planner', icon: Target },
     { name: 'Profile', href: '/student/profile', icon: User },
   ];
 
@@ -96,15 +99,11 @@ const StudentLayout = ({ children }: StudentLayoutProps) => {
                 })}
               </div>
               
-              <button className="p-2 text-gray-500 hover:text-gray-700 relative">
-                <Bell size={20} />
-                <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
-              </button>
+              {/* Live Notification Bell */}
+              <NotificationBell />
               
-              <div className="flex items-center space-x-3 border-l pl-4 border-gray-200">
-                <div className="h-8 w-8 bg-primary-100 rounded-full flex items-center justify-center">
-                  <User size={18} className="text-primary-600" />
-                </div>
+              <div className="flex items-center gap-3 border-l pl-4 border-gray-200">
+                {studentInfo.name && <Avatar name={studentInfo.name} size="sm" />}
                 <div className="hidden md:block">
                   <p className="text-sm font-medium text-gray-700">{studentInfo.name}</p>
                   <p className="text-xs text-gray-500">{getRollNumber()}</p>

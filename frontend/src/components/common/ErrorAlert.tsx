@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle, Info, AlertTriangle } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 type AlertType = 'error' | 'success' | 'warning' | 'info';
 
@@ -8,7 +9,7 @@ interface ErrorAlertProps {
   className?: string;
 }
 
-const config: Record<AlertType, { bg: string; border: string; text: string; Icon: React.FC<any> }> = {
+const config: Record<AlertType, { bg: string; border: string; text: string; Icon: LucideIcon }> = {
   error: {
     bg: 'bg-red-50',
     border: 'border-red-200',

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Activity, ArrowRight, Loader2, BookOpen } from 'lucide-react';
+import { Users, Activity, ArrowRight, Loader2, BookOpen, HeartHandshake } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dashboardService } from '../../services/dashboardService';
 
@@ -129,6 +129,13 @@ const AdminDashboard: React.FC = () => {
               <span className="font-medium text-gray-900">Manage Subjects</span>
             </div>
             <ArrowRight size={16} className="text-gray-400 group-hover:text-primary-600" />
+          </Link>
+          <Link to="/admin/interventions" className="p-4 border border-purple-200 bg-purple-50/50 rounded-lg hover:border-purple-500 hover:shadow-sm transition-all flex items-center justify-between group">
+            <div className="flex items-center space-x-3">
+              <div className="bg-purple-100 text-purple-700 p-2 rounded-lg"><HeartHandshake size={20} /></div>
+              <div><span className="font-medium text-gray-900">Student Success Center</span><p className="text-xs text-gray-500">Early warning & intervention</p></div>
+            </div>
+            <ArrowRight size={16} className="text-purple-500" />
           </Link>
         </div>
       </div>

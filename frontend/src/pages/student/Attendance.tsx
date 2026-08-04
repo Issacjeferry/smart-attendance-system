@@ -1,7 +1,8 @@
-import { Calendar, Clock, UserCheck, TrendingUp, AlertCircle, Loader2 } from 'lucide-react';
+import { Calendar, Clock, UserCheck, TrendingUp, AlertCircle, Loader2, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { attendanceService } from '../../services/attendanceService';
+import type { AttendanceRecord } from '../../types';
 
 interface SubjectAttendanceSummary {
   subjectId: number;
@@ -18,9 +19,27 @@ interface SubjectAttendanceSummary {
 const StudentAttendance = () => {
   const { user } = useAuth();
   const [summaries, setSummaries] = useState<SubjectAttendanceSummary[]>([]);
-  const [dailyRecords, setDailyRecords] = useState<any[]>([]);
+  const [dailyRecords, setDailyRecords] = useState<AttendanceRecord[]>([]);
+  const [selectedLogDate, setSelectedLogDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // CSV export
+  const exportCSV = () => {
+    if (dailyRecords.length === 0) return;
+    const header = '"Date","Subject","Code","Status","Remarks"\n';
+    const rows = dailyRecords
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .map(r => `"${r.date}","${r.subjectName || ''}","${r.subjectCode || ''}","${r.status || ''}","${r.remarks || ''}"`);
+    const csv = header + rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `attendance_${user?.name?.replace(/ /g, '_') || 'export'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     const fetchAttendanceData = async () => {
@@ -32,7 +51,9 @@ const StudentAttendance = () => {
           attendanceService.getAttendanceByStudent(user.id)
         ]);
         setSummaries(summaryRes.data);
-        setDailyRecords(recordsRes.data);
+        const sortedRecords = [...recordsRes.data].sort((a, b) => b.date.localeCompare(a.date));
+        setDailyRecords(sortedRecords);
+        setSelectedLogDate(current => current || sortedRecords[0]?.date || '');
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to load attendance details');
       } finally {
@@ -69,7 +90,7 @@ const StudentAttendance = () => {
   };
 
   // Group daily logs by date
-  const groupedLogs = dailyRecords.reduce((acc: any, record: any) => {
+  const groupedLogs = dailyRecords.reduce<Record<string, { date: string; subjects: Array<{ name: string; code: string; status: string; remarks?: string }> }>>((acc, record) => {
     const dateStr = record.date;
     if (!acc[dateStr]) {
       acc[dateStr] = {
@@ -86,9 +107,11 @@ const StudentAttendance = () => {
     return acc;
   }, {});
 
-  const dailyLogs = Object.values(groupedLogs).sort((a: any, b: any) => 
+  const dailyLogs = Object.values(groupedLogs).sort((a, b) =>
     new Date(b.date).getTime() - new Date(a.date).getTime()
   );
+  const availableDates = dailyLogs.map(day => day.date);
+  const selectedDay = dailyLogs.find(day => day.date === selectedLogDate);
 
   if (isLoading) {
     return (
@@ -113,9 +136,19 @@ const StudentAttendance = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Attendance Details</h1>
-        <p className="text-gray-600 mt-2">Track your attendance across all subjects</p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Attendance Details</h1>
+          <p className="text-gray-600 mt-2">Track your attendance across all subjects</p>
+        </div>
+        <button
+          onClick={exportCSV}
+          disabled={dailyRecords.length === 0}
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <Download size={15} />
+          Export CSV
+        </button>
       </div>
 
       {/* Quick Stats */}
@@ -249,22 +282,41 @@ const StudentAttendance = () => {
 
       {/* Daily Attendance Log */}
       <div className="card">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">Daily Attendance Log</h2>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900">Daily Attendance</h2>
+            <p className="text-sm text-gray-500 mt-1">Choose a recorded date to see that day's classes.</p>
+          </div>
+          {availableDates.length > 0 && (
+            <label className="block min-w-64">
+              <span className="block text-sm font-medium text-gray-700 mb-2">Attendance date</span>
+              <select
+                value={selectedLogDate}
+                onChange={(event) => setSelectedLogDate(event.target.value)}
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              >
+                {availableDates.map(date => (
+                  <option key={date} value={date}>
+                    {new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         {dailyLogs.length > 0 ? (
-          <div className="space-y-4">
-            {dailyLogs.map((day: any, index) => (
-              <div key={index} className="border border-gray-200 rounded-lg p-4">
+          selectedDay && <div className="border border-gray-200 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-3 bg-gray-50 p-2 rounded">
                   <div className="flex items-center">
                     <Calendar size={18} className="text-gray-500 mr-2" />
                     <span className="font-medium text-gray-900">
-                      {new Date(day.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                      {new Date(`${selectedDay.date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                     </span>
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {day.subjects.map((subject: any, sIndex: number) => (
+                  {selectedDay.subjects.map((subject, sIndex) => (
                     <div key={sIndex} className="flex items-center justify-between p-3 border border-gray-100 rounded-lg bg-white">
                       <div>
                         <div className="font-medium text-gray-900">{subject.name}</div>
@@ -278,8 +330,6 @@ const StudentAttendance = () => {
                   ))}
                 </div>
               </div>
-            ))}
-          </div>
         ) : (
           <div className="text-center py-8 text-gray-500">
             No attendance records found.

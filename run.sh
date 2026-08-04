@@ -1,5 +1,13 @@
 #!/bin/bash
 
+export DB_USER="${DB_USER:-postgres}"
+if [ -z "$DB_PASS" ]; then
+  read -s -p "Enter PostgreSQL password for $DB_USER: " DB_PASS
+  echo
+  export DB_PASS
+fi
+export JWT_SECRET="${JWT_SECRET:-developmentOnlyChangeThisJwtSecretBeforeProduction123456789}"
+
 # Start Backend
 echo "Starting Backend..."
 cd backend/smart-attendance-backend

@@ -17,7 +17,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,128 +42,97 @@ public class DashboardService {
 
     public DashboardDTOs.AdminOverview getAdminOverview() {
         DashboardDTOs.AdminOverview overview = new DashboardDTOs.AdminOverview();
-
         overview.setTotalStudents((int) userRepository.countByRole(User.Role.STUDENT));
         overview.setTotalFaculty((int) userRepository.countByRole(User.Role.FACULTY));
         overview.setTotalSubjects((int) subjectRepository.count());
 
-        // Calculate average attendance from all attendance records
         List<Attendance> allAttendance = attendanceRepository.findAll();
-        long totalCount = allAttendance.size();
         long attendedCount = allAttendance.stream()
-                .filter(a -> a.getStatus() == Attendance.Status.PRESENT || a.getStatus() == Attendance.Status.LATE)
+                .filter(this::isAttended)
                 .count();
-        double avgAttendance = totalCount > 0 ? ((double) attendedCount / totalCount) * 100 : 0.0;
-        overview.setAverageAttendance(Math.round(avgAttendance * 10.0) / 10.0);
+        double averageAttendance = allAttendance.isEmpty() ? 0.0 : ((double) attendedCount / allAttendance.size()) * 100;
+        overview.setAverageAttendance(roundOneDecimal(averageAttendance));
 
-        // Calculate average performance across all internal marks
         List<InternalMark> allMarks = internalMarkRepository.findAll();
-        double avgPerformance = allMarks.stream()
-                .filter(m -> m.getTotalMarks() > 0)
-                .mapToDouble(m -> (m.getMarksObtained() / m.getTotalMarks()) * 100)
+        double averagePerformance = allMarks.stream()
+                .filter(mark -> mark.getTotalMarks() != null && mark.getTotalMarks() > 0)
+                .mapToDouble(mark -> (mark.getMarksObtained() / mark.getTotalMarks()) * 100)
                 .average()
                 .orElse(0.0);
-        overview.setAveragePerformance(Math.round(avgPerformance * 10.0) / 10.0);
+        overview.setAveragePerformance(roundOneDecimal(averagePerformance));
 
-        // Monthly attendance trends
-        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        List<DashboardDTOs.AttendanceTrend> trends = new ArrayList<>();
-        for (int i = 0; i < months.length; i++) {
-            final int monthIdx = i + 1; // LocalDate months are 1-based
-            List<Attendance> monthAtt = allAttendance.stream()
-                    .filter(a -> a.getDate().getMonthValue() == monthIdx)
-                    .collect(Collectors.toList());
-            if (!monthAtt.isEmpty()) {
-                long total = monthAtt.size();
-                long present = monthAtt.stream()
-                        .filter(a -> a.getStatus() == Attendance.Status.PRESENT || a.getStatus() == Attendance.Status.LATE)
-                        .count();
-                trends.add(new DashboardDTOs.AttendanceTrend(months[i], Math.round(((double) present / total) * 1000.0) / 10.0));
-            }
-        }
+        Map<String, List<Attendance>> attendanceByMonth = allAttendance.stream()
+                .collect(Collectors.groupingBy(attendance -> attendance.getDate().getMonth()
+                        .getDisplayName(TextStyle.SHORT, Locale.ENGLISH), LinkedHashMap::new, Collectors.toList()));
+
+        List<DashboardDTOs.AttendanceTrend> trends = attendanceByMonth.entrySet().stream()
+                .map(entry -> new DashboardDTOs.AttendanceTrend(
+                        entry.getKey(),
+                        roundOneDecimal(entry.getValue().stream().filter(this::isAttended).count() * 100.0 / entry.getValue().size())
+                ))
+                .collect(Collectors.toList());
+
         if (trends.isEmpty()) {
             trends.add(new DashboardDTOs.AttendanceTrend("No Data", 0.0));
         }
         overview.setAttendanceTrends(trends);
 
-        // Subject performance
-        List<Subject> subjects = subjectRepository.findAll();
-        List<DashboardDTOs.SubjectPerformance> performances = new ArrayList<>();
-        for (Subject subject : subjects) {
-            List<InternalMark> subjectMarks = internalMarkRepository.findBySubject(subject);
-            double subjectAvg = subjectMarks.stream()
-                    .filter(m -> m.getTotalMarks() > 0)
-                    .mapToDouble(m -> (m.getMarksObtained() / m.getTotalMarks()) * 100)
-                    .average()
-                    .orElse(0.0);
-            DashboardDTOs.SubjectPerformance performance = new DashboardDTOs.SubjectPerformance();
-            performance.setSubjectName(subject.getName());
-            performance.setAverageMark(Math.round(subjectAvg * 10.0) / 10.0);
-            performances.add(performance);
-        }
+        List<DashboardDTOs.SubjectPerformance> performances = subjectRepository.findAll().stream()
+                .map(subject -> {
+                    List<InternalMark> subjectMarks = internalMarkRepository.findBySubject(subject);
+                    double average = subjectMarks.stream()
+                            .filter(mark -> mark.getTotalMarks() != null && mark.getTotalMarks() > 0)
+                            .mapToDouble(mark -> (mark.getMarksObtained() / mark.getTotalMarks()) * 100)
+                            .average()
+                            .orElse(0.0);
+                    return new DashboardDTOs.SubjectPerformance(subject.getName(), roundOneDecimal(average));
+                })
+                .collect(Collectors.toList());
         overview.setSubjectPerformances(performances);
 
         return overview;
     }
 
     public DashboardDTOs.FacultyOverview getFacultyOverview() {
-        User faculty = userRepository.findByEmail(
-                        SecurityContextHolder.getContext().getAuthentication().getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
+        User faculty = getCurrentUser();
         List<Subject> subjects = subjectRepository.findByFaculty(faculty);
 
         DashboardDTOs.FacultyOverview overview = new DashboardDTOs.FacultyOverview();
         overview.setTotalSubjects(subjects.size());
 
-        // Count distinct students across faculty's subjects
-        Set<Long> studentIds = new HashSet<>();
+        Set<Long> studentIds = new TreeSet<>();
         for (Subject subject : subjects) {
-            userRepository.findByRoleAndDepartment(User.Role.STUDENT, subject.getDepartment())
-                    .stream()
-                    .filter(s -> s.getYear() != null && s.getYear().equals(subject.getYear())
-                            && s.getSemester() != null && s.getSemester().equals(subject.getSemester()))
-                    .forEach(s -> studentIds.add(s.getId()));
+            userRepository.findByRoleAndDepartment(User.Role.STUDENT, subject.getDepartment()).stream()
+                    .filter(student -> subject.getYear().equals(student.getYear()) && subject.getSemester().equals(student.getSemester()))
+                    .forEach(student -> studentIds.add(student.getId()));
         }
         overview.setTotalStudents(studentIds.size());
 
-        // Attendance across faculty's subjects
         List<Attendance> facultyAttendance = new ArrayList<>();
         for (Subject subject : subjects) {
             facultyAttendance.addAll(attendanceRepository.findBySubject(subject));
         }
 
-        long totalAtt   = facultyAttendance.size();
-        long presentAtt = facultyAttendance.stream()
-                .filter(a -> a.getStatus() == Attendance.Status.PRESENT || a.getStatus() == Attendance.Status.LATE)
-                .count();
-        double avgAttendance = totalAtt > 0 ? Math.round(((double) presentAtt / totalAtt) * 1000.0) / 10.0 : 0.0;
-        overview.setAverageAttendance(avgAttendance);
+        long attendedCount = facultyAttendance.stream().filter(this::isAttended).count();
+        double averageAttendance = facultyAttendance.isEmpty() ? 0.0 : (attendedCount * 100.0) / facultyAttendance.size();
+        overview.setAverageAttendance(roundOneDecimal(averageAttendance));
 
-        // Last 5 class-days as trend
-        List<LocalDate> dates = facultyAttendance.stream()
-                .map(Attendance::getDate)
-                .distinct()
-                .sorted()
+        List<DashboardDTOs.AttendanceTrend> trends = facultyAttendance.stream()
+                .collect(Collectors.groupingBy(Attendance::getDate))
+                .entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> new DashboardDTOs.AttendanceTrend(
+                        entry.getKey().toString(),
+                        roundOneDecimal(entry.getValue().stream().filter(this::isAttended).count() * 100.0 / entry.getValue().size())
+                ))
                 .collect(Collectors.toList());
 
-        List<DashboardDTOs.AttendanceTrend> trends = new ArrayList<>();
-        for (LocalDate date : dates) {
-            List<Attendance> dateAtt = facultyAttendance.stream()
-                    .filter(a -> a.getDate().equals(date))
-                    .collect(Collectors.toList());
-            long total   = dateAtt.size();
-            long present = dateAtt.stream()
-                    .filter(a -> a.getStatus() == Attendance.Status.PRESENT || a.getStatus() == Attendance.Status.LATE)
-                    .count();
-            String label = date.getDayOfMonth() + "/" + date.getMonthValue();
-            trends.add(new DashboardDTOs.AttendanceTrend(label, Math.round(((double) present / total) * 1000.0) / 10.0));
+        if (trends.size() > 7) {
+            trends = trends.subList(trends.size() - 7, trends.size());
         }
-
         if (trends.isEmpty()) {
             trends.add(new DashboardDTOs.AttendanceTrend("No Classes", 0.0));
-        } else if (trends.size() > 7) {
-            trends = trends.subList(trends.size() - 7, trends.size());
         }
         overview.setAttendanceTrends(trends);
 
@@ -163,34 +140,38 @@ public class DashboardService {
     }
 
     public DashboardDTOs.StudentOverview getStudentOverview() {
-        User student = userRepository.findByEmail(
-                        SecurityContextHolder.getContext().getAuthentication().getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User student = getCurrentUser();
 
         DashboardDTOs.StudentOverview overview = new DashboardDTOs.StudentOverview();
-
-        // Attendance summary (now returns proper DTOs from refactored service)
         List<AttendanceDTOs.AttendanceSummary> attendanceSummaries = attendanceService.getAttendanceSummary(student.getId());
         overview.setAttendanceSummary(attendanceSummaries);
+        overview.setOverallAttendance(roundOneDecimal(attendanceSummaries.stream()
+                .mapToDouble(AttendanceDTOs.AttendanceSummary::getPercentage)
+                .average()
+                .orElse(0.0)));
 
-        // Overall attendance = average of all subject percentages
-        double overallAttendance = attendanceSummaries.isEmpty() ? 0.0
-                : attendanceSummaries.stream()
-                        .mapToDouble(AttendanceDTOs.AttendanceSummary::getPercentage)
-                        .average().orElse(0.0);
-        overview.setOverallAttendance(Math.round(overallAttendance * 10.0) / 10.0);
-
-        // Mark summary (now returns proper DTOs from refactored service)
         List<MarkDTOs.MarkSummary> markSummaries = markService.getMarkSummary(student.getId());
         overview.setMarkSummary(markSummaries);
-
-        // Average performance = average of non-null averages
-        double avgPerf = markSummaries.stream()
-                .filter(m -> m.getAverage() != null)
-                .mapToDouble(m -> (m.getAverage() / 50.0) * 100)
-                .average().orElse(0.0);
-        overview.setAveragePerformance(Math.round(avgPerf * 10.0) / 10.0);
+        overview.setAveragePerformance(roundOneDecimal(markSummaries.stream()
+                .filter(summary -> summary.getAverage() != null)
+                .mapToDouble(summary -> (summary.getAverage() / 50.0) * 100)
+                .average()
+                .orElse(0.0)));
 
         return overview;
+    }
+
+    private User getCurrentUser() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private boolean isAttended(Attendance attendance) {
+        return attendance.getStatus() == Attendance.Status.PRESENT || attendance.getStatus() == Attendance.Status.LATE;
+    }
+
+    private double roundOneDecimal(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 }

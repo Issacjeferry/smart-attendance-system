@@ -48,7 +48,10 @@ const Attendance = () => {
 
       try {
         setError('');
-        const response = await userService.getAllUsers('STUDENT');
+        const [response, existingResponse] = await Promise.all([
+          userService.getAllUsers('STUDENT'),
+          attendanceService.getAttendanceBySubject(selectedSubject, selectedDate, selectedDate)
+        ]);
         // Filter students matching the subject's department, year, and semester
         const filtered = response.data.filter((student: any) => 
           student.department === subj.department &&
@@ -57,11 +60,11 @@ const Attendance = () => {
         );
         setStudents(filtered);
         
-        // Check if attendance already exists for this date and subject
-        // For simplicity: default all to PRESENT
+        // Load the selected day's saved values. Students without a record start as present.
+        const existingByStudent = new Map(existingResponse.data.map(record => [record.studentId, record.status]));
         const initialStatus: Record<number, string> = {};
         filtered.forEach((student: any) => {
-          initialStatus[student.id] = 'PRESENT';
+          initialStatus[student.id] = existingByStudent.get(student.id) || 'PRESENT';
         });
         setAttendanceStatus(initialStatus);
       } catch (err: unknown) {
@@ -70,7 +73,7 @@ const Attendance = () => {
     };
 
     fetchStudentsForSubject();
-  }, [selectedSubject, subjects]);
+  }, [selectedSubject, selectedDate, subjects]);
 
   const handleStatusChange = (studentId: number, status: string) => {
     setAttendanceStatus(prev => ({

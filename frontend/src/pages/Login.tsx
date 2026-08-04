@@ -26,23 +26,8 @@ const Login = () => {
     }
   };
 
-  // Prefill demo credentials
   const handleRoleChange = (newRole: 'STUDENT' | 'FACULTY' | 'ADMIN') => {
     setRole(newRole);
-    switch (newRole) {
-      case 'FACULTY':
-        setEmail('faculty1@college.edu');
-        setPassword('password123');
-        break;
-      case 'STUDENT':
-        setEmail('student1@college.edu');
-        setPassword('password123');
-        break;
-      case 'ADMIN':
-        setEmail('admin@college.edu');
-        setPassword('password123');
-        break;
-    }
   };
 
   return (
@@ -152,19 +137,6 @@ const Login = () => {
               )}
             </button>
 
-            {/* Demo Credentials */}
-            <div className="text-center pt-4 border-t border-gray-200">
-              <p className="text-sm text-gray-600 mb-2">
-                Demo credentials for {role.toLowerCase()}:
-              </p>
-              <div className="font-mono text-xs bg-gray-100 px-3 py-2 rounded">
-                <div>Email: {email}</div>
-                <div>Password: {password}</div>
-              </div>
-              <p className="text-xs text-gray-500 mt-2">
-                Click on different roles to switch demo accounts
-              </p>
-            </div>
           </form>
         </div>
       </div>

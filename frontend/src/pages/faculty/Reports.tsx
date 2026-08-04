@@ -16,6 +16,8 @@ const Reports = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [records, setRecords] = useState<any[]>([]);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +47,11 @@ const Reports = () => {
     try {
       setIsGenerating(true);
       setError('');
-      const response = await attendanceService.getAttendanceBySubject(selectedSubject);
+      const response = await attendanceService.getAttendanceBySubject(
+        selectedSubject,
+        startDate || undefined,
+        endDate || undefined,
+      );
       setRecords(response.data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to generate report');
@@ -108,8 +114,8 @@ const Reports = () => {
 
       {/* Controls Card */}
       <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Select Subject to Generate Report</h2>
-        <div className="flex flex-col md:flex-row md:items-end space-y-4 md:space-y-0 md:space-x-4">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Select report data</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div className="flex-1">
             <label className="block text-sm font-medium text-gray-700 mb-2">Subject</label>
             <select
@@ -124,6 +130,14 @@ const Reports = () => {
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">From date</label>
+            <input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} max={endDate || undefined} className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">To date</label>
+            <input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} min={startDate || undefined} className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
           </div>
           <div className="flex space-x-2">
             <button

@@ -14,10 +14,14 @@ import StudentDashboard from './pages/student/Dashboard';
 import StudentAttendance from './pages/student/Attendance';
 import StudentMarks from './pages/student/Marks';
 import StudentProfile from './pages/student/Profile';
+import StudentRecoveryPlanner from './pages/student/RecoveryPlanner';
 
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminUsers from './pages/admin/Users';
 import AdminSubjects from './pages/admin/Subjects';
+import AdminInterventions from './pages/admin/Interventions';
+import AdminAttendanceControl from './pages/admin/AttendanceControl';
+import AdminAcademicOperations from './pages/admin/AcademicOperations';
 
 function App() {
   return (
@@ -108,6 +112,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/student/recovery-planner" element={<ProtectedRoute requiredRole={UserRole.STUDENT}><StudentRecoveryPlanner /></ProtectedRoute>} />
 
         {/* ADMIN */}
         <Route
@@ -136,6 +141,17 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/admin/interventions"
+          element={
+            <ProtectedRoute requiredRole={UserRole.ADMIN}>
+              <AdminInterventions />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/admin/attendance" element={<ProtectedRoute requiredRole={UserRole.ADMIN}><AdminAttendanceControl /></ProtectedRoute>} />
+        <Route path="/admin/academic-operations" element={<ProtectedRoute requiredRole={UserRole.ADMIN}><AdminAcademicOperations /></ProtectedRoute>} />
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

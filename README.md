@@ -31,23 +31,22 @@ smart-attendance-system/
 ## Setup Instructions
 
 ### Prerequisites
-- Java 21+
+- Java 17+
 - Node.js 18+
 - PostgreSQL 15+
 - Maven 3.6+
 
 ### 1. Database Setup
-1. Install PostgreSQL and ensure it's running.
-2. Create a database named `smart_attendance_db`:
-   ```sql
-   CREATE DATABASE smart_attendance_db;
+1. Install PostgreSQL and ensure it is running on port 5432.
+2. Open `database/schema.sql`, replace `CHANGE_THIS_PASSWORD`, and run it once as the PostgreSQL `postgres` user.
+3. Set the backend environment variables before starting it:
+   ```powershell
+   $env:DB_USER='smart_attendance'
+   $env:DB_PASS='the_password_used_in_schema.sql'
+   $env:JWT_SECRET='a-long-random-production-secret'
    ```
-3. Update `backend/smart-attendance-backend/src/main/resources/application.properties` with your PostgreSQL credentials:
-   ```properties
-   spring.datasource.url=jdbc:postgresql://localhost:5432/smart_attendance_db
-   spring.datasource.username=your_username
-   spring.datasource.password=your_password
-   ```
+
+PostgreSQL is the default runtime database and Flyway owns schema creation/upgrades. H2 is used only by automated tests under the `test` profile. Set `SEED_DEMO_DATA=false` before using real institutional data.
 
 ### 2. Backend Setup
 1. Navigate to `backend/smart-attendance-backend`.
@@ -97,13 +96,19 @@ This will start both backend and frontend automatically.
   - Manage users (students/faculty).
   - Manage subjects and classes.
   - View analytics dashboards.
+  - Use the Student Success Command Center to detect academic risk early.
+  - Review explainable attendance/marks risk factors and recommended interventions.
+  - Send personalized support alerts directly to at-risk students.
 
-## Demo Credentials
-On the login page, select a role to auto-fill credentials:
-- **Student**: `student1@college.edu` / `password123`
-- **Faculty**: `faculty1@college.edu` / `password123`
-- **Admin**: `admin@college.edu` / `password123`
-- **HOD**: `hod@college.edu` / `password123`
+## Standout Module: Student Success Command Center
+
+Open **Admin Panel → Success Center** after signing in as Admin or HOD. The module combines attendance and normalized assessment results into a transparent 0–100 risk score, ranks the students who need attention, explains every flag, and recommends concrete next steps. Staff can send a support alert from the same screen; the student receives it through the existing notification system.
+
+The risk model is intentionally explainable rather than a black box: attendance contributes up to 65 points, academic performance up to 35 points, and missing evidence is flagged so incomplete data cannot silently appear healthy.
+
+## Demo Data
+
+Demo accounts are disabled by default and credentials are never displayed in the login UI. For a fresh local demonstration database only, set `SEED_DEMO_DATA=true` and provide a private `DEMO_PASSWORD` environment variable before the first backend start. Never enable demo seeding in production.
 
 ## API Endpoints
 API endpoints are available at `http://localhost:8080/api`.
@@ -113,6 +118,8 @@ API endpoints are available at `http://localhost:8080/api`.
 - `/api/subjects` - Manage subjects
 - `/api/marks` - Manage marks
 - `/api/dashboard` - Analytics data
+- `/api/interventions/command-center` - Admin/HOD early-warning queue
+- `/api/interventions/students/{id}/notify` - Send a support intervention alert
 
 ## Database Schema
 The system uses JPA Hibernate for automatic table creation. Key tables include:

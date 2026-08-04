@@ -31,3 +31,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+# Logs
+*.log
+
+# Environment-specific configs
+.env
+.env.*
+
+# Java
+*.class

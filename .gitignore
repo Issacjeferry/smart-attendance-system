@@ -1,0 +1,37 @@
+# Runtime logs and temporary output
+*.log
+*.pid
+*.tmp
+*_build.txt
+build_out*.txt
+build_output*.txt
+login_response.json
+
+# Secrets and local environment overrides
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Java / Maven
+**/target/
+*.class
+
+# Node / Vite / TypeScript
+**/node_modules/
+**/dist/
+*.tsbuildinfo
+frontend/out.css
+frontend/.vite/
+
+# Test and coverage output
+**/coverage/
+**/test-results/
+**/playwright-report/
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

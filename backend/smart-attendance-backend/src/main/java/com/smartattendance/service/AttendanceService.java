@@ -2,6 +2,7 @@ package com.smartattendance.service;
 
 import com.smartattendance.dto.AttendanceDTOs;
 import com.smartattendance.entity.Attendance;
+import com.smartattendance.entity.Notification;
 import com.smartattendance.entity.Subject;
 import com.smartattendance.entity.User;
 import com.smartattendance.repository.AttendanceRepository;
@@ -23,20 +24,25 @@ import java.util.stream.Collectors;
 @Transactional
 public class AttendanceService {
 
+    private static final double SAFE_ATTENDANCE_THRESHOLD = 75.0;
+
     private final AttendanceRepository attendanceRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final AccessControlService accessControlService;
+    private final AuditService auditService;
 
     public AttendanceDTOs.AttendanceResponse markAttendance(AttendanceDTOs.MarkAttendanceRequest request) {
         User student = userRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new RuntimeException("Student not found"));
         Subject subject = subjectRepository.findById(request.getSubjectId())
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
+        accessControlService.requireSubjectOwnerOrAdmin(subject);
+        User faculty = getCurrentUser();
 
-        User faculty = userRepository.findById(getCurrentUserId())
-                .orElseThrow(() -> new RuntimeException("Faculty not found"));
-
-        Attendance attendance = new Attendance();
+        Attendance attendance = attendanceRepository.findByStudentAndSubjectAndDate(student, subject, request.getDate())
+                .orElseGet(Attendance::new);
         attendance.setStudent(student);
         attendance.setSubject(subject);
         attendance.setDate(request.getDate());
@@ -45,25 +51,32 @@ public class AttendanceService {
         attendance.setMarkedBy(faculty);
 
         Attendance saved = attendanceRepository.save(attendance);
+        auditService.record("UPSERT", "ATTENDANCE", saved.getId(), "student=" + student.getId() + ", subject=" + subject.getId() + ", date=" + request.getDate());
+        notifyAttendanceRisk(student, subject);
         return toResponse(saved);
     }
 
+    @Transactional(readOnly = true)
     public List<AttendanceDTOs.AttendanceResponse> getAttendanceBySubject(Long subjectId, LocalDate startDate, LocalDate endDate) {
         Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
+        User viewer = accessControlService.currentUser();
+        if (viewer.getRole() == User.Role.FACULTY) accessControlService.requireSubjectOwnerOrAdmin(subject);
 
-        List<Attendance> records;
-        if (startDate != null && endDate != null) {
-            records = attendanceRepository.findBySubjectAndDateRange(subject, startDate, endDate);
-        } else {
-            records = attendanceRepository.findBySubject(subject);
-        }
-        return records.stream().map(this::toResponse).collect(Collectors.toList());
+        List<Attendance> records = (startDate != null && endDate != null)
+                ? attendanceRepository.findBySubjectAndDateRange(subject, startDate, endDate)
+                : attendanceRepository.findBySubject(subject);
+
+        return records.stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<AttendanceDTOs.AttendanceResponse> getAttendanceByStudent(Long studentId, Long subjectId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
+        accessControlService.requireSelfOrStaff(studentId);
 
         List<Attendance> records;
         if (subjectId != null) {
@@ -73,165 +86,227 @@ public class AttendanceService {
         } else {
             records = attendanceRepository.findByStudent(student);
         }
-        return records.stream().map(this::toResponse).collect(Collectors.toList());
+
+        return records.stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<AttendanceDTOs.AttendanceSummary> getAttendanceSummary(Long studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
+        accessControlService.requireSelfOrStaff(studentId);
 
         List<Subject> subjects = subjectRepository.findByDepartmentAndYearAndSemester(
-                student.getDepartment(), student.getYear(), student.getSemester());
+                student.getDepartment(),
+                student.getYear(),
+                student.getSemester()
+        );
 
         List<AttendanceDTOs.AttendanceSummary> summaries = new ArrayList<>();
-
         for (Subject subject : subjects) {
-            Integer total   = attendanceRepository.countTotalByStudentAndSubject(student, subject);
-            Integer present = attendanceRepository.countPresentByStudentAndSubject(student, subject);
-            Integer absent  = attendanceRepository.countAbsentByStudentAndSubject(student, subject);
-            Integer late    = attendanceRepository.countLateByStudentAndSubject(student, subject);
-            Integer excused = attendanceRepository.countExcusedByStudentAndSubject(student, subject);
+            int total = valueOrZero(attendanceRepository.countTotalByStudentAndSubject(student, subject));
+            int present = valueOrZero(attendanceRepository.countPresentByStudentAndSubject(student, subject));
+            int absent = valueOrZero(attendanceRepository.countAbsentByStudentAndSubject(student, subject));
+            int late = valueOrZero(attendanceRepository.countLateByStudentAndSubject(student, subject));
+            int excused = valueOrZero(attendanceRepository.countExcusedByStudentAndSubject(student, subject));
+            int attended = present + late;
 
-            // Count attended = present + late (late students did attend the class)
-            int attended = (present != null ? present : 0) + (late != null ? late : 0);
-
-            double percentage = (total != null && total > 0)
-                    ? ((double) attended / total) * 100
-                    : 0.0;
+            int totalClasses = resolveTotalClasses(subject, total);
+            double percentage = totalClasses > 0 ? ((double) attended / totalClasses) * 100 : 0.0;
 
             AttendanceDTOs.AttendanceSummary summary = new AttendanceDTOs.AttendanceSummary();
             summary.setSubjectId(subject.getId());
             summary.setSubjectName(subject.getName());
             summary.setSubjectCode(subject.getCode());
-            summary.setTotalClasses(total != null ? total : 0);
-            summary.setPresent(present != null ? present : 0);
+            summary.setTotalClasses(totalClasses);
             summary.setAttended(attended);
-            summary.setAbsent(absent != null ? absent : 0);
-            summary.setLate(late != null ? late : 0);
-            summary.setExcused(excused != null ? excused : 0);
-            summary.setPercentage(Math.round(percentage * 10.0) / 10.0);
-
-            if (percentage >= 75) summary.setStatus("Safe");
-            else if (percentage >= 60) summary.setStatus("Warning");
-            else summary.setStatus("Danger");
-
+            summary.setPresent(present);
+            summary.setAbsent(absent);
+            summary.setLate(late);
+            summary.setExcused(excused);
+            summary.setPercentage(roundOneDecimal(percentage));
+            summary.setStatus(resolveAttendanceStatus(percentage));
             summaries.add(summary);
         }
 
         return summaries;
     }
 
+    @Transactional(readOnly = true)
     public AttendanceDTOs.PredictiveAttendance getPredictiveAttendance(Long studentId, Long subjectId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
         Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
+        accessControlService.requireSelfOrStaff(studentId);
 
-        Integer total   = attendanceRepository.countTotalByStudentAndSubject(student, subject);
-        Integer present = attendanceRepository.countPresentByStudentAndSubject(student, subject);
-        Integer late    = attendanceRepository.countLateByStudentAndSubject(student, subject);
-
-        int totalCount   = total   != null ? total   : 0;
-        int presentCount = present != null ? present : 0;
-        int lateCount    = late    != null ? late    : 0;
-        int attended     = presentCount + lateCount;
-
-        // Use subject.totalClasses if tracked, otherwise use recorded total
-        int totalClassesConducted = (subject.getTotalClasses() != null && subject.getTotalClasses() > 0)
-                ? subject.getTotalClasses()
-                : Math.max(totalCount, 1);
-
-        double currentAttendance = ((double) attended / totalClassesConducted) * 100;
+        int total = valueOrZero(attendanceRepository.countTotalByStudentAndSubject(student, subject));
+        int present = valueOrZero(attendanceRepository.countPresentByStudentAndSubject(student, subject));
+        int late = valueOrZero(attendanceRepository.countLateByStudentAndSubject(student, subject));
+        int attended = present + late;
+        int totalClasses = resolveTotalClasses(subject, total);
+        double percentage = totalClasses > 0 ? ((double) attended / totalClasses) * 100 : 0.0;
 
         int classesNeeded = 0;
+        int classesRemaining = 0;
         String message;
-
-        if (currentAttendance < 75) {
-            // (attended + X) / (total + X) >= 0.75  =>  X >= (0.75*total - attended) / 0.25
-            double needed = Math.ceil((0.75 * totalClassesConducted - attended) / 0.25);
-            classesNeeded = Math.max((int) needed, 0);
-            message = "You must attend the next " + classesNeeded + " consecutive classes to reach 75% attendance.";
+        if (percentage < SAFE_ATTENDANCE_THRESHOLD) {
+            classesNeeded = calculateClassesNeeded(attended, totalClasses);
+            classesRemaining = classesNeeded;
+            message = "You must attend the next " + classesNeeded + " classes to reach 75% attendance.";
         } else {
-            double canMiss = Math.floor((attended - 0.75 * totalClassesConducted) / 0.75);
-            message = "Attendance is above 75%! You can afford to miss up to " + (int) canMiss + " more class(es).";
+            classesRemaining = calculateSafeMisses(attended, totalClasses);
+            message = "You are above 75% attendance and can miss up to " + classesRemaining + " classes safely.";
         }
 
         AttendanceDTOs.PredictiveAttendance predictive = new AttendanceDTOs.PredictiveAttendance();
         predictive.setSubjectId(subject.getId());
         predictive.setSubjectName(subject.getName());
-        predictive.setCurrentAttendance(Math.round(currentAttendance * 10.0) / 10.0);
-        predictive.setTotalClasses(totalClassesConducted);
+        predictive.setCurrentAttendance(roundOneDecimal(percentage));
+        predictive.setTotalClasses(totalClasses);
         predictive.setClassesAttended(attended);
         predictive.setClassesNeeded(classesNeeded);
-        predictive.setClassesRemaining(classesNeeded);
+        predictive.setClassesRemaining(classesRemaining);
         predictive.setMessage(message);
-
         return predictive;
     }
 
-    @Transactional
     public List<AttendanceDTOs.AttendanceResponse> markBulkAttendance(AttendanceDTOs.BulkAttendanceRequest request) {
         Subject subject = subjectRepository.findById(request.getSubjectId())
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
-        User faculty = userRepository.findById(getCurrentUserId())
-                .orElseThrow(() -> new RuntimeException("Faculty not found"));
+        accessControlService.requireSubjectOwnerOrAdmin(subject);
+        User faculty = getCurrentUser();
 
-        List<AttendanceDTOs.AttendanceResponse> savedRecords = new ArrayList<>();
-        for (AttendanceDTOs.BulkAttendanceRequest.StudentAttendance sa : request.getAttendances()) {
-            User student = userRepository.findById(sa.getStudentId())
-                    .orElseThrow(() -> new RuntimeException("Student not found with id: " + sa.getStudentId()));
+        List<AttendanceDTOs.AttendanceResponse> responses = new ArrayList<>();
+        for (AttendanceDTOs.BulkAttendanceRequest.StudentAttendance studentAttendance : request.getAttendances()) {
+            User student = userRepository.findById(studentAttendance.getStudentId())
+                    .orElseThrow(() -> new RuntimeException("Student not found with id: " + studentAttendance.getStudentId()));
 
-            Optional<Attendance> existing = attendanceRepository.findByStudentAndSubjectAndDate(
-                    student, subject, request.getDate());
-
-            Attendance attendance;
-            if (existing.isPresent()) {
-                attendance = existing.get();
-            } else {
-                attendance = new Attendance();
-                attendance.setStudent(student);
-                attendance.setSubject(subject);
-                attendance.setDate(request.getDate());
-            }
-
-            attendance.setStatus(sa.getStatus());
-            attendance.setRemarks(sa.getRemarks());
+            Optional<Attendance> existing = attendanceRepository.findByStudentAndSubjectAndDate(student, subject, request.getDate());
+            Attendance attendance = existing.orElseGet(Attendance::new);
+            attendance.setStudent(student);
+            attendance.setSubject(subject);
+            attendance.setDate(request.getDate());
+            attendance.setStatus(studentAttendance.getStatus());
+            attendance.setRemarks(studentAttendance.getRemarks());
             attendance.setMarkedBy(faculty);
 
-            savedRecords.add(toResponse(attendanceRepository.save(attendance)));
+            Attendance saved = attendanceRepository.save(attendance);
+            auditService.record("UPSERT", "ATTENDANCE", saved.getId(), "bulk student=" + student.getId() + ", subject=" + subject.getId() + ", date=" + request.getDate());
+            responses.add(toResponse(saved));
+            notifyAttendanceRisk(student, subject);
         }
-        return savedRecords;
+
+        return responses;
     }
 
-    // ─── Helper: Convert entity to response DTO ────────────────────────────────
-    public AttendanceDTOs.AttendanceResponse toResponse(Attendance a) {
-        AttendanceDTOs.AttendanceResponse dto = new AttendanceDTOs.AttendanceResponse();
-        dto.setId(a.getId());
-        dto.setDate(a.getDate());
-        dto.setStatus(a.getStatus());
-        dto.setRemarks(a.getRemarks());
-        dto.setMarkedAt(a.getMarkedAt());
+    public AttendanceDTOs.AttendanceResponse toResponse(Attendance attendance) {
+        AttendanceDTOs.AttendanceResponse response = new AttendanceDTOs.AttendanceResponse();
+        response.setId(attendance.getId());
+        response.setDate(attendance.getDate());
+        response.setStatus(attendance.getStatus());
+        response.setRemarks(attendance.getRemarks());
+        response.setMarkedAt(attendance.getMarkedAt());
 
-        if (a.getStudent() != null) {
-            dto.setStudentId(a.getStudent().getId());
-            dto.setStudentName(a.getStudent().getName());
-            dto.setRollNumber(a.getStudent().getRollNumber());
+        if (attendance.getStudent() != null) {
+            response.setStudentId(attendance.getStudent().getId());
+            response.setStudentName(attendance.getStudent().getName());
+            response.setRollNumber(attendance.getStudent().getRollNumber());
         }
-        if (a.getSubject() != null) {
-            dto.setSubjectId(a.getSubject().getId());
-            dto.setSubjectName(a.getSubject().getName());
-            dto.setSubjectCode(a.getSubject().getCode());
+        if (attendance.getSubject() != null) {
+            response.setSubjectId(attendance.getSubject().getId());
+            response.setSubjectName(attendance.getSubject().getName());
+            response.setSubjectCode(attendance.getSubject().getCode());
         }
-        if (a.getMarkedBy() != null) {
-            dto.setMarkedById(a.getMarkedBy().getId());
-            dto.setMarkedByName(a.getMarkedBy().getName());
+        if (attendance.getMarkedBy() != null) {
+            response.setMarkedById(attendance.getMarkedBy().getId());
+            response.setMarkedByName(attendance.getMarkedBy().getName());
         }
-        return dto;
+
+        return response;
     }
 
-    private Long getCurrentUserId() {
+    private void notifyAttendanceRisk(User student, Subject subject) {
+        try {
+            int total = valueOrZero(attendanceRepository.countTotalByStudentAndSubject(student, subject));
+            int present = valueOrZero(attendanceRepository.countPresentByStudentAndSubject(student, subject));
+            int late = valueOrZero(attendanceRepository.countLateByStudentAndSubject(student, subject));
+            int attended = present + late;
+            int totalClasses = resolveTotalClasses(subject, total);
+            double percentage = totalClasses > 0 ? ((double) attended / totalClasses) * 100 : 100.0;
+
+            if (percentage < 50.0) {
+                int needed = calculateClassesNeeded(attended, totalClasses);
+                notificationService.createNotification(
+                        student.getId(),
+                        "Critical Attendance Alert",
+                        "Your attendance in " + subject.getName() + " is critically low at "
+                                + String.format("%.1f", percentage) + "%. Attend the next " + needed
+                                + " classes to recover to 75%.",
+                        Notification.Type.DANGER,
+                        "/student/attendance"
+                );
+            } else if (percentage < SAFE_ATTENDANCE_THRESHOLD) {
+                int needed = calculateClassesNeeded(attended, totalClasses);
+                notificationService.createNotification(
+                        student.getId(),
+                        "Low Attendance Warning",
+                        "Your attendance in " + subject.getName() + " is "
+                                + String.format("%.1f", percentage) + "%. Attend " + needed
+                                + " more classes to reach the safe threshold.",
+                        Notification.Type.WARNING,
+                        "/student/attendance"
+                );
+            }
+        } catch (Exception exception) {
+            System.err.println("[WARN] Failed to send attendance notification: " + exception.getMessage());
+        }
+    }
+
+    private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
-        return user.getId();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private int resolveTotalClasses(Subject subject, int recordedTotal) {
+        if (subject.getTotalClasses() != null && subject.getTotalClasses() > 0) {
+            return subject.getTotalClasses();
+        }
+        return Math.max(recordedTotal, 0);
+    }
+
+    private int calculateClassesNeeded(int attended, int totalClasses) {
+        if (totalClasses <= 0) {
+            return 0;
+        }
+        return Math.max((int) Math.ceil((0.75 * totalClasses - attended) / 0.25), 0);
+    }
+
+    private int calculateSafeMisses(int attended, int totalClasses) {
+        if (totalClasses <= 0) {
+            return 0;
+        }
+        return Math.max((int) Math.floor((attended - 0.75 * totalClasses) / 0.75), 0);
+    }
+
+    private String resolveAttendanceStatus(double percentage) {
+        if (percentage >= SAFE_ATTENDANCE_THRESHOLD) {
+            return "Safe";
+        }
+        if (percentage >= 60.0) {
+            return "Warning";
+        }
+        return "Danger";
+    }
+
+    private int valueOrZero(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private double roundOneDecimal(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 }
