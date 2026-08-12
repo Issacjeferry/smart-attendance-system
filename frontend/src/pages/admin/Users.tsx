@@ -1,4 +1,4 @@
-import { Search, Mail, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Mail, Trash2, Loader2, AlertCircle, Upload, Download, FileSpreadsheet, CheckCircle2, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { userService } from '../../services/userService';
 
@@ -12,6 +12,9 @@ interface User {
   employeeId?: string;
 }
 
+interface ImportRowResult { row: number; email: string; success: boolean; message: string }
+interface ImportResult { totalRows: number; created: number; failed: number; results: ImportRowResult[] }
+
 const AdminUsers = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -19,6 +22,10 @@ const AdminUsers = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvPreview, setCsvPreview] = useState<string[][]>([]);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
 
   const fetchUsers = async () => {
     try {
@@ -57,6 +64,45 @@ const AdminUsers = () => {
     }
   };
 
+  const parsePreview = (text: string) => text.split(/\r?\n/).filter(Boolean).slice(0, 6)
+    .map(line => line.split(',').map(value => value.trim().replace(/^"|"$/g, '')));
+
+  const handleCsvSelected = async (file?: File) => {
+    setImportResult(null);
+    setError('');
+    if (!file) { setCsvFile(null); setCsvPreview([]); return; }
+    if (!file.name.toLowerCase().endsWith('.csv')) { setError('Please select a .csv file'); return; }
+    if (file.size > 2 * 1024 * 1024) { setError('CSV file must be 2 MB or smaller'); return; }
+    setCsvFile(file);
+    setCsvPreview(parsePreview(await file.text()));
+  };
+
+  const handleBulkImport = async () => {
+    if (!csvFile) return;
+    if (!window.confirm(`Create users from ${csvFile.name}? Existing emails and invalid rows will be skipped.`)) return;
+    try {
+      setIsImporting(true); setError('');
+      const response = await userService.bulkImport(csvFile);
+      setImportResult(response.data);
+      setStatusMessage(`${response.data.created} user${response.data.created === 1 ? '' : 's'} created successfully.`);
+      await fetchUsers();
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { message?: string } } };
+      setError(apiError.response?.data?.message || 'Bulk import failed');
+    } finally { setIsImporting(false); }
+  };
+
+  const downloadTemplate = () => {
+    const csv = [
+      'name,email,password,role,department,rollNumber,year,semester,section,employeeId,designation',
+      'Student Name,student@example.edu,ChangeMe123,STUDENT,CSE,CSE001,1,1,A,,',
+      'Faculty Name,faculty@example.edu,ChangeMe123,FACULTY,CSE,,,,,FAC001,Assistant Professor'
+    ].join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'bulk-users-template.csv'; link.click(); URL.revokeObjectURL(link.href);
+  };
+
   const getRoleColor = (role: string) => {
     switch (role.toUpperCase()) {
       case 'ADMIN': return 'bg-purple-100 text-purple-800';
@@ -91,6 +137,63 @@ const AdminUsers = () => {
           {statusMessage}
         </div>
       )}
+
+      <div className="card border-l-4 border-primary-500">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileSpreadsheet className="text-primary-600" size={24} />
+              <h2 className="text-xl font-bold text-gray-900">Bulk user import</h2>
+            </div>
+            <p className="text-sm text-gray-600 mt-2 max-w-2xl">
+              Create up to 1,000 students, faculty, HODs, or administrators from one CSV. Invalid and duplicate rows are safely skipped and reported.
+            </p>
+            <p className="text-xs text-amber-700 bg-amber-50 rounded-md px-3 py-2 mt-3 inline-block">
+              Passwords are imported securely and never displayed in the preview. Ask users to change temporary passwords.
+            </p>
+          </div>
+          <button onClick={downloadTemplate} className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium">
+            <Download size={17} /> Download template
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <label className="lg:col-span-2 border-2 border-dashed border-gray-300 hover:border-primary-400 rounded-xl p-6 text-center cursor-pointer bg-gray-50">
+            <Upload className="mx-auto text-gray-400" size={30} />
+            <span className="block mt-2 font-semibold text-gray-800">{csvFile ? csvFile.name : 'Choose a CSV file'}</span>
+            <span className="block text-xs text-gray-500 mt-1">Maximum 2 MB • CSV only</span>
+            <input type="file" accept=".csv,text/csv" className="hidden" onChange={e => handleCsvSelected(e.target.files?.[0])} />
+          </label>
+          <button disabled={!csvFile || isImporting} onClick={handleBulkImport} className="rounded-xl bg-primary-600 hover:bg-primary-700 disabled:bg-gray-300 text-white font-semibold flex items-center justify-center gap-2 min-h-24">
+            {isImporting ? <Loader2 className="animate-spin" size={21} /> : <Upload size={21} />}
+            {isImporting ? 'Importing…' : 'Validate & create users'}
+          </button>
+        </div>
+
+        {csvPreview.length > 1 && (
+          <div className="mt-5 overflow-x-auto border rounded-lg">
+            <div className="px-4 py-2 bg-gray-50 text-sm font-semibold">Preview — first {csvPreview.length - 1} data rows</div>
+            <table className="min-w-full text-sm">
+              <thead><tr>{csvPreview[0].filter(h => h.toLowerCase() !== 'password').map(h => <th key={h} className="text-left px-3 py-2 border-t">{h}</th>)}</tr></thead>
+              <tbody>{csvPreview.slice(1).map((row, index) => <tr key={index} className="border-t">{csvPreview[0].map((header, column) => header.toLowerCase() === 'password' ? null : <td key={header} className="px-3 py-2 whitespace-nowrap">{row[column] || '—'}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        )}
+
+        {importResult && (
+          <div className="mt-5">
+            <div className="flex gap-3 text-sm font-semibold mb-3">
+              <span className="text-green-700">{importResult.created} created</span><span className="text-red-700">{importResult.failed} failed</span><span className="text-gray-600">{importResult.totalRows} total</span>
+            </div>
+            <div className="max-h-48 overflow-y-auto border rounded-lg divide-y">
+              {importResult.results.map(result => <div key={result.row} className="px-3 py-2 flex items-center gap-2 text-sm">
+                {result.success ? <CheckCircle2 size={16} className="text-green-600" /> : <XCircle size={16} className="text-red-600" />}
+                <span className="font-mono text-xs">Row {result.row}</span><span className="font-medium">{result.email || 'No email'}</span><span className="text-gray-600">— {result.message}</span>
+              </div>)}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Filters */}
       <div className="card mb-6">

@@ -11,4 +11,9 @@ export const userService = {
   getCurrentUser: () => api.get('/users/me'),
   updateUser: (id: number, data: Record<string, unknown>) => api.put(`/users/${id}`, data),
   deleteUser: (id: number) => api.delete(`/users/${id}`),
+  bulkImport: (file: File) => {
+    const data = new FormData();
+    data.append('file', file);
+    return api.post('/users/bulk-import', data);
+  },
 };

@@ -1,11 +1,14 @@
 package com.smartattendance.controller;
 
 import com.smartattendance.entity.User;
+import com.smartattendance.dto.BulkUserImportDTOs.ImportResult;
+import com.smartattendance.service.BulkUserImportService;
 import com.smartattendance.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.List;
@@ -18,9 +21,17 @@ import java.util.stream.Collectors;
 public class UserController {
 
     private final UserService userService;
+    private final BulkUserImportService bulkUserImportService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, BulkUserImportService bulkUserImportService) {
         this.userService = userService;
+        this.bulkUserImportService = bulkUserImportService;
+    }
+
+    @PostMapping(value = "/bulk-import", consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ImportResult> bulkImport(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(bulkUserImportService.importCsv(file));
     }
 
     @GetMapping
