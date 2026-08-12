@@ -31,7 +31,10 @@ frontend/.vite/
 
 # Editors and operating systems
 .idea/
+**/.idea/
 .vscode/
+**/.vscode/
 *.iml
+**/*.iml
 .DS_Store
 Thumbs.db
